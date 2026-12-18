@@ -44,14 +44,14 @@ The analyser needs Node 22.19+ (Wrangler's floor); `server/.nvmrc` pins 22.24.
 
 ```bash
 # analyser, http://localhost:8800
-cd products/backfolio/server
+cd server
 cp .dev.vars.example .dev.vars   # then paste a Gemini key from aistudio.google.com
 pnpm install
 pnpm dev
 pnpm test
 
 # web, http://localhost:5430 (NEXT_PUBLIC_API_URL points it at another analyser)
-cd products/backfolio/web
+cd web
 pnpm install
 pnpm dev
 pnpm test
@@ -64,7 +64,7 @@ changing the key.
 ## Hosting
 
 Free tiers on Cloudflare only, deployed by GitHub Actions
-(`.github/workflows/backfolio.yml`) on every push to the `backfolio` branch,
+(`.github/workflows/deploy.yml`) on every push to `main`,
 after the tests pass:
 
 - **Analyser:** Worker `backfolio-api` on workers.dev.
@@ -92,5 +92,10 @@ server/                  Cloudflare Worker (Hono + zod), free plan
   src/pick.ts            which files are worth reading
   src/analyse.ts         prompt, JSON schema, fork checks
   src/rules.ts           areas and judging words (same list as web/src/lib/rank.ts)
-  src/gemini.ts          copied from nod/server; fourth copy, overdue for packages/
+  src/gemini.ts          Gemini over plain fetch (JSON-schema output)
 ```
+
+## License
+
+[AGPL-3.0](LICENSE). You can use, change and host Backfolio, but if you run a
+changed copy for others, you must share your changes under the same license.

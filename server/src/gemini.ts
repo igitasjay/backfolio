@@ -5,9 +5,7 @@
  *
  * Uses `models.generateContent` with structured (JSON-schema) output, and
  * `streamGenerateContent` for answers shown as they're written.
- * Copied from products/always/server (itself from benchmark/server), with the
- * model passed per call and streaming added. Fourth copy (from products/nod/server):
- * overdue to move to packages/.
+ * The model is passed per call.
  */
 
 const API = "https://generativelanguage.googleapis.com";
