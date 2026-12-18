@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { tierFor } from "@/lib/rank";
 
-export function TopBar({ current }: { current?: "board" }) {
+export function TopBar({ current }: { current?: "board" | "analyse" }) {
   return (
     <header className="wrap bar">
       <Link href="/" className="brand" aria-label="Defend, leaderboard">
@@ -14,6 +14,9 @@ export function TopBar({ current }: { current?: "board" }) {
       <nav className="nav">
         <Link href="/" aria-current={current === "board" ? "page" : undefined}>
           leaderboard
+        </Link>
+        <Link href="/analyse/" aria-current={current === "analyse" ? "page" : undefined}>
+          analyse
         </Link>
       </nav>
     </header>

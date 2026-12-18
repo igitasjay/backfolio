@@ -1,0 +1,13 @@
+name = "defend-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[vars]
+# Origins allowed to call the API from a browser. Comma-separate more than one.
+ALLOWED_ORIGINS = "http://localhost:5430"
+# Gemini model that reads the code. Check names at ai.google.dev/gemini-api/docs/models.
+MODEL = "gemini-3.8-flash"
+
+# Secrets — `wrangler secret put <NAME>`, and in .dev.vars locally:
+#   GEMINI_API_KEY   from aistudio.google.com (free tier is enough to start)
+#   GITHUB_TOKEN     optional; any read-only token lifts GitHub's 60 requests/hour limit

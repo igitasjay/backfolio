@@ -24,26 +24,52 @@ Open source. Commits to this product carry no AI co-author lines.
 
 ## Status
 
-First slice: the web pages on sample data (leaderboard, profile, project forks,
-README badge). Next: GitHub sign-in, the repo analyser in `server/`, and the
-answer box.
+- **Web** (`web/`): leaderboard, profile, project forks and README badge on sample
+  data, plus `/analyse`, which reads any public repo live.
+- **Analyser** (`server/`): a Cloudflare Worker. Given a public GitHub repo it
+  pins the default branch to one commit, picks up to 40 files that hold
+  decisions (manifests, deploy, schema, request/data/queue/auth code; never
+  tests, frontends or assets), numbers every line, and asks Gemini for forks
+  as strict JSON. Each fork is then checked: known area, no judging words,
+  a file and line that really exist, at most 3 per area. Anything that fails
+  is dropped, never rewritten. Results are cached per commit in the edge
+  cache, so a second read of the same commit costs nothing.
+- Next: GitHub sign-in, saving analyses to a profile, and the answer box.
 
 ## Run it
 
+The analyser needs Node 22.19+ (Wrangler's floor); `server/.nvmrc` pins 22.24.
+
 ```bash
+# analyser, http://localhost:8800
+cd products/defend/server
+cp .dev.vars.example .dev.vars   # then paste a Gemini key from aistudio.google.com
+pnpm install
+pnpm dev
+pnpm test
+
+# web, http://localhost:5430 (NEXT_PUBLIC_API_URL points it at another analyser)
 cd products/defend/web
 pnpm install
-pnpm dev        # http://localhost:5430
-pnpm test       # rating, ranking and fork-wording rules
+pnpm dev
+pnpm test
 pnpm build      # static export to out/
 ```
 
 ## Layout
 
 ```
-web/                  Next.js 16 static export, dark terminal UI (Geist Mono)
-  src/lib/types.ts    Dev, Project, Fork shapes the analyser will produce
-  src/lib/sample.ts   made-up developers until the analyser exists
-  src/lib/rank.ts     tiers, leaderboard order, judging-word check
-  src/app/            /, /u/[handle], /u/[handle]/[project], /badge/[handle].svg
+web/                     Next.js 16 static export, dark terminal UI (Geist Mono)
+  src/lib/types.ts       Dev, Project, Fork shapes
+  src/lib/sample.ts      made-up developers until profiles are real
+  src/lib/rank.ts        tiers, leaderboard order, judging-word check
+  src/lib/analyse.ts     calls the analyser, reads its event stream
+  src/components/forks.tsx  the spec sheet, shared by sample and live pages
+  src/app/               /, /analyse, /u/[handle], /u/[handle]/[project], /badge/[handle].svg
+server/                  Cloudflare Worker (Hono + zod), free plan
+  src/github.ts          repo → pinned commit → file tree → raw files
+  src/pick.ts            which files are worth reading
+  src/analyse.ts         prompt, JSON schema, fork checks
+  src/rules.ts           areas and judging words (same list as web/src/lib/rank.ts)
+  src/gemini.ts          copied from nod/server; fourth copy, overdue for packages/
 ```
