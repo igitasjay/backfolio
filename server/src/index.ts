@@ -7,7 +7,7 @@ const CACHE_VERSION = "1";
 
 /** Results live in Cloudflare's edge cache, keyed by commit: same commit, same forks, no second Gemini call. */
 function cacheKey(head: Head) {
-  return new Request(`https://cache.defend.internal/v${CACHE_VERSION}/${head.owner}/${head.name}/${head.sha}`.toLowerCase());
+  return new Request(`https://cache.backfolio.internal/v${CACHE_VERSION}/${head.owner}/${head.name}/${head.sha}`.toLowerCase());
 }
 
 export default createApp((env: Env) => ({

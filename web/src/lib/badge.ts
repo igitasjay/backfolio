@@ -10,10 +10,10 @@ const TIER_HEX: Record<string, string> = {
   Kernel: "#d1531e",
 };
 
-/** A README badge: "defend | 2264 kernel", two-tone like a scoped label. */
+/** A README badge: "backfolio | 2264 kernel", two-tone like a scoped label. */
 export function badgeSvg(rating: number): string {
   const tier = tierFor(rating);
-  const left = "defend";
+  const left = "backfolio";
   const right = `${rating} ${tier.name.toLowerCase()}`;
   const ch = 7; // width of one mono character at 11px, rounded up
   const lw = left.length * ch + 16;

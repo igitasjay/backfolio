@@ -60,7 +60,7 @@ export function AppShell({
     <>
       <header className="header">
         <div className="header-bar">
-          <Link href="/" className="logo" aria-label="Defend home">
+          <Link href="/" className="logo" aria-label="Backfolio home">
             ›_
           </Link>
           <nav className="context" aria-label="Breadcrumb">
@@ -130,7 +130,7 @@ export function AppShell({
         <span className="logo" aria-hidden>
           ›_
         </span>
-        <span>© 2026 Defend · sample data</span>
+        <span>© 2026 Backfolio · sample data</span>
         <Link href="/leaderboard/">Leaderboard</Link>
         <Link href="/analyse/">Analyse a repo</Link>
         <Link href="/">About</Link>

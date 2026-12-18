@@ -52,7 +52,7 @@ type Fetch = typeof fetchWithRetry;
 function headers(token?: string): HeadersInit {
   return {
     accept: "application/vnd.github+json",
-    "user-agent": "defend-analyser",
+    "user-agent": "backfolio-analyser",
     "x-github-api-version": "2022-11-28",
     ...(token ? { authorization: `Bearer ${token}` } : {}),
   };
@@ -119,7 +119,7 @@ export async function readFiles(
     chosen.map(async (path) => {
       const url = `https://raw.githubusercontent.com/${head.owner}/${head.name}/${head.sha}/${path.split("/").map(encodeURIComponent).join("/")}`;
       try {
-        const res = await doFetch(url, { headers: { "user-agent": "defend-analyser" } });
+        const res = await doFetch(url, { headers: { "user-agent": "backfolio-analyser" } });
         return res.ok ? await res.text() : undefined;
       } catch {
         return undefined; // One missing file shouldn't sink the whole read.

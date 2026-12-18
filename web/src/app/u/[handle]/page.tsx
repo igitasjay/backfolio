@@ -32,7 +32,7 @@ export default async function ProfilePage({ params }: { params: Promise<Params> 
   const peak = Math.max(...dev.history);
   const stack = stackShare(dev.projects);
   const publicCount = dev.projects.filter((p) => p.repo.visibility === "public").length;
-  const badge = `[![defend](https://defend.example/badge/${dev.handle}.svg)](https://defend.example/u/${dev.handle})`;
+  const badge = `[![backfolio](https://backfolio.pages.dev/badge/${dev.handle}.svg)](https://backfolio.pages.dev/u/${dev.handle}/)`;
 
   return (
     <AppShell
@@ -96,7 +96,7 @@ export default async function ProfilePage({ params }: { params: Promise<Params> 
               {/* eslint-disable-next-line @next/next/no-img-element -- a static SVG, nothing to optimise */}
               <img
                 src={`/badge/${dev.handle}.svg`}
-                alt={`defend rating ${dev.rating}`}
+                alt={`backfolio rating ${dev.rating}`}
                 height={20}
                 style={{ display: "block", marginBottom: 8 }}
               />

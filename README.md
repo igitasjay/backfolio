@@ -1,4 +1,4 @@
-# Defend (working name)
+# Backfolio
 
 LeetCode for backend work, without the puzzles. Connect a real backend repo, the
 analyser lists the trade-offs it finds as flat forks ("SERIALIZABLE + retry loop ›
@@ -44,14 +44,14 @@ The analyser needs Node 22.19+ (Wrangler's floor); `server/.nvmrc` pins 22.24.
 
 ```bash
 # analyser, http://localhost:8800
-cd products/defend/server
+cd products/backfolio/server
 cp .dev.vars.example .dev.vars   # then paste a Gemini key from aistudio.google.com
 pnpm install
 pnpm dev
 pnpm test
 
 # web, http://localhost:5430 (NEXT_PUBLIC_API_URL points it at another analyser)
-cd products/defend/web
+cd products/backfolio/web
 pnpm install
 pnpm dev
 pnpm test
@@ -65,12 +65,12 @@ changing the key.
 
 Free tiers on Cloudflare only:
 
-- **Web:** the static export (`web/out/`) on Cloudflare Pages, at `<name>.pages.dev`.
-- **Analyser:** the Worker on `<name>.workers.dev`. Set `GEMINI_API_KEY` (and
+- **Web:** the static export (`web/out/`) on Cloudflare Pages, at `backfolio.pages.dev`.
+- **Analyser:** the Worker on `backfolio-api.<account>.workers.dev`. Set `GEMINI_API_KEY` (and
   optionally `GITHUB_TOKEN`) with `wrangler secret put`, add the Pages origin to
   `ALLOWED_ORIGINS`, and build the web with `NEXT_PUBLIC_API_URL` pointing at it.
 
-The subdomain waits on the product's real name ("Defend" is a working name).
+Planned addresses: `backfolio.pages.dev` (web) and `backfolio-api.<account>.workers.dev` (analyser).
 
 ## Layout
 

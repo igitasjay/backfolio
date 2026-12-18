@@ -10,9 +10,9 @@ import "./landing.css";
 // The analyser's own limits (see ../server/src): shown as facts, not promises.
 const FACTS = [
   { label: "Areas", big: "7", text: "Data, consistency, API, reliability, scale, security, ops." },
-  { label: "Files read", big: "40", text: "The most per repo, picked by what they hold." },
-  { label: "Forks", big: "14", text: "The most per repo. Each one on a real line." },
-  { label: "Reasons shown", big: "0", text: "For any score. Ever." },
+  { label: "Files read", big: "40", text: "Per repo, picked by what they hold." },
+  { label: "Decisions", big: "14", text: "The most per repo. Each one on a real line." },
+  { label: "Links to share", big: "1", text: "Your profile. Put it on your CV." },
 ];
 
 export default function LandingPage() {
@@ -30,12 +30,12 @@ export default function LandingPage() {
             <span className="mark" aria-hidden>
               ›_
             </span>
-            defend
+            backfolio
           </Link>
           <div className="lp-links">
-            <Link href="/leaderboard/">Leaderboard</Link>
+            {ada && <Link href={`/u/${ada.handle}/`}>Example portfolio</Link>}
             <a href="#how">How it works</a>
-            {ada && <Link href={`/u/${ada.handle}/`}>Example profile</Link>}
+            <Link href="/leaderboard/">Leaderboard</Link>
           </div>
           <div className="lp-nav-end">
             <Link href="/leaderboard/" className="lp-text">
@@ -53,24 +53,24 @@ export default function LandingPage() {
         <div className="lp-cols" aria-hidden />
         <div className="lp-wrap">
           <h1>
-            Ship the code.
+            Show the backend
             <br />
-            Defend the choices.
+            nobody sees.
           </h1>
-          <p className="lp-sub">We read your backend, pin every trade-off to a line, and you say why.</p>
+          <p className="lp-sub">A portfolio for backend engineers. We pull the decisions out of your repo. You add the why.</p>
           <RepoCallBar />
           <div className="lp-hero-tiles">
             {top && (
               <Link href={`/u/${top.handle}/`} className="lp-tile lp-tile-a">
-                <span className="lp-mono">#1 on the board</span>
+                <span className="lp-mono">Portfolio</span>
                 <strong>
-                  @{top.handle} · {top.rating}
+                  @{top.handle} · {top.projects.length} projects · {top.projects.reduce((n, p) => n + p.forks.length, 0)} decisions
                 </strong>
               </Link>
             )}
             {ada && project && fork && (
               <Link href={`/u/${ada.handle}/${project.slug}/`} className="lp-tile lp-tile-b">
-                <span className="lp-mono">Just defended</span>
+                <span className="lp-mono">Just explained</span>
                 <strong>
                   {fork.topic}: {fork.chosen}
                 </strong>
@@ -86,9 +86,9 @@ export default function LandingPage() {
         <Pixels cols={8} rows={6} seed={7} from="left" color="#e4e2e8" style={{ left: 0, bottom: 0 }} />
         <div className="lp-wrap lp-section">
           <h2 className="lp-h2">
-            Trade-offs in.
+            Your decisions,
             <br />
-            Scores out.
+            on the record.
           </h2>
           <div className="lp-cards">
             <article className="lp-card">
@@ -118,7 +118,7 @@ export default function LandingPage() {
                         {initials(ada.name)}
                       </span>
                       <span>
-                        <strong>{ada.handle}</strong> <span style={{ color: "#8d879b" }}>defended this</span>
+                        <strong>{ada.handle}</strong> <span style={{ color: "#8d879b" }}>explained</span>
                         <br />
                         {fork.answer && fork.answer.length > 120 ? `${fork.answer.slice(0, 117)}…` : fork.answer}
                       </span>
@@ -128,8 +128,8 @@ export default function LandingPage() {
               </div>
               <div className="lp-card-body">
                 <span className="lp-mono">[ The read ]</span>
-                <h3>Every fork, pinned to a line</h3>
-                <p>What the code chose, and what it passed on. Nothing else. No hints, no grades.</p>
+                <h3>Every decision, pinned to a line</h3>
+                <p>What your code chose, and what it passed on, read from one commit. You write the reason next to it.</p>
                 <Link href="/analyse/" className="lp-link-arrow">
                   Analyse a repo <Icon name="chevronRight" />
                 </Link>
@@ -137,6 +137,47 @@ export default function LandingPage() {
             </article>
 
             <article className="lp-card">
+              <div className="lp-media">
+                {ada && (
+                  <div className="mock">
+                    <div className="mock-head">backfolio.pages.dev/u/{ada.handle}</div>
+                    <div className="mock-note" style={{ alignItems: "center" }}>
+                      <span className="mock-av" style={{ background: tierFor(ada.rating).color, width: 36, height: 36, fontSize: 13 }}>
+                        {initials(ada.name)}
+                      </span>
+                      <span>
+                        <strong style={{ fontSize: 14 }}>{ada.name}</strong>
+                        <br />
+                        <span style={{ color: "#8d879b" }}>
+                          {ada.country} · {ada.hireable ? "open to work" : "not looking"}
+                        </span>
+                      </span>
+                    </div>
+                    {ada.projects.map((p) => (
+                      <div key={p.slug} className="mock-row">
+                        <Icon name="repo" className="icon" />
+                        <span>{p.name}</span>
+                        <span className="d" style={{ marginLeft: "auto", color: "#8d879b" }}>
+                          {p.forks.length} decisions · {p.forks.filter((f) => f.answer).length} explained
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="lp-card-body">
+                <span className="lp-mono">[ The portfolio ]</span>
+                <h3>One link for your backend work</h3>
+                <p>Projects, stack, and every decision with your reason beside it. Private repos too; the code stays hidden.</p>
+                {ada && (
+                  <Link href={`/u/${ada.handle}/`} className="lp-link-arrow">
+                    See an example <Icon name="chevronRight" />
+                  </Link>
+                )}
+              </div>
+            </article>
+
+            <article className="lp-card lp-wide">
               <div className="lp-media">
                 <div className="mock">
                   <div className="mock-head">leaderboard</div>
@@ -150,54 +191,17 @@ export default function LandingPage() {
                       <span className="r" style={{ color: tierFor(d.rating).color }}>
                         {d.rating}
                       </span>
-                      <span className="mock-hidden" title="Reasons are never shown">
-                        why: ••••
-                      </span>
                     </div>
                   ))}
                 </div>
               </div>
               <div className="lp-card-body">
                 <span className="lp-mono">[ The board ]</span>
-                <h3>A score with no reasons</h3>
-                <p>Your rating moves with your answers. What moved it stays hidden.</p>
+                <h3>And a rank, if you want one</h3>
+                <p>Your rating moves as you explain your decisions. Hiring teams can filter by stack and who&apos;s open to work.</p>
                 <Link href="/leaderboard/" className="lp-link-arrow">
                   See the leaderboard <Icon name="chevronRight" />
                 </Link>
-              </div>
-            </article>
-
-            <article className="lp-card lp-wide">
-              <div className="lp-media">
-                <div className="mock">
-                  <div className="mock-head">
-                    <span style={{ color: "#57d38c" }}>●</span> All steps passed
-                  </div>
-                  {[
-                    ["Find repo", ""],
-                    ["Pin commit", "05bc90c"],
-                    ["Pick files", "36"],
-                    ["Read code", "36 files"],
-                  ].map(([name, d]) => (
-                    <div key={name} className="mock-check">
-                      <Icon name="check" className="icon ok" />
-                      <span>{name}</span>
-                      <span className="d">{d}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="lp-card-body">
-                <span className="lp-mono">[ Public answers ]</span>
-                <h3>Your reasons sit next to the code</h3>
-                <p>
-                  Read at a pinned commit, so lines never drift. Anyone hiring can open the line and read why you chose it.
-                </p>
-                {ada && (
-                  <Link href={`/u/${ada.handle}/`} className="lp-link-arrow">
-                    See a profile <Icon name="chevronRight" />
-                  </Link>
-                )}
               </div>
             </article>
           </div>
@@ -210,13 +214,13 @@ export default function LandingPage() {
         <div className="lp-wrap lp-section">
           <h2 className="lp-h2">How it works</h2>
           <p className="lp-lead" style={{ color: "var(--muted-d)" }}>
-            Three steps. The third is the hard one.
+            Three steps to a portfolio that shows how you think.
           </p>
           <div className="lp-steps">
             {[
               ["01", "var(--ember)", "Paste a repo", "Any public GitHub repo with a backend in it.", "/analyse/"],
-              ["02", "var(--plum)", "Get your forks", "Up to 14 trade-offs, each with the option it passed on.", "/analyse/"],
-              ["03", "var(--violet)", "Defend them", "Say why, in your own words. Answers are public.", "/leaderboard/"],
+              ["02", "var(--plum)", "Get your decisions", "Up to 14 trade-offs, each with the option it passed on.", "/analyse/"],
+              ["03", "var(--violet)", "Add the why", "In your own words. It shows on your portfolio.", ada ? `/u/${ada.handle}/` : "/leaderboard/"],
             ].map(([n, c, title, text, href]) => (
               <Link key={n} href={href!} className="lp-step">
                 <span className="num" style={{ color: c }}>
@@ -230,9 +234,9 @@ export default function LandingPage() {
           </div>
 
           <h2 className="lp-h2" style={{ marginTop: 120 }}>
-            Built to examine,
+            Built for work that
             <br />
-            not to teach.
+            doesn&apos;t screenshot.
           </h2>
           <div className="lp-stats">
             {FACTS.map((f, i) => (
@@ -252,14 +256,16 @@ export default function LandingPage() {
         <Pixels cols={10} rows={5} seed={5} from="left" color="#efeef2" style={{ left: 0, top: 0 }} />
         <div className="lp-wrap" style={{ position: "relative" }}>
           <span className="lp-mono">{"// Your move"}</span>
-          <h2>Defend yours.</h2>
+          <h2>Show yours.</h2>
           <div className="row-c">
             <Link href="/analyse/" className="lp-btn lp-btn-dark">
               Analyse a repo
             </Link>
-            <Link href="/leaderboard/" className="lp-link-arrow">
-              See the leaderboard <Icon name="chevronRight" />
-            </Link>
+            {ada && (
+              <Link href={`/u/${ada.handle}/`} className="lp-link-arrow">
+                See an example <Icon name="chevronRight" />
+              </Link>
+            )}
           </div>
         </div>
       </section>
@@ -270,7 +276,7 @@ export default function LandingPage() {
             <span className="mark" aria-hidden>
               ›_
             </span>
-            defend
+            backfolio
           </span>
           <Link href="/leaderboard/">Leaderboard</Link>
           <Link href="/analyse/">Analyse a repo</Link>

@@ -16,7 +16,7 @@ export function useQueryParam(name: string): string {
   );
 }
 
-const STORAGE_EVENT = "defend:storage";
+const STORAGE_EVENT = "backfolio:storage";
 
 /** A boolean kept in localStorage. Private windows and blocked storage fall back to `fallback`. */
 export function useStoredFlag(key: string, fallback = false): [boolean, (v: boolean) => void] {
