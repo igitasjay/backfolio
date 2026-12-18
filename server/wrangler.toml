@@ -4,7 +4,7 @@ compatibility_date = "2026-10-01"
 
 [vars]
 # Origins allowed to call the API from a browser. Comma-separate more than one.
-ALLOWED_ORIGINS = "http://localhost:5430"
+ALLOWED_ORIGINS = "http://localhost:5430,https://backfolio.pages.dev"
 # Gemini model that reads the code. Check names at ai.google.dev/gemini-api/docs/models.
 MODEL = "gemini-3.8-flash"
 

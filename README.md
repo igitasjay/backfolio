@@ -63,14 +63,18 @@ changing the key.
 
 ## Hosting
 
-Free tiers on Cloudflare only:
+Free tiers on Cloudflare only, deployed by GitHub Actions
+(`.github/workflows/backfolio.yml`) on every push to the `backfolio` branch,
+after the tests pass:
 
-- **Web:** the static export (`web/out/`) on Cloudflare Pages, at `backfolio.pages.dev`.
-- **Analyser:** the Worker on `backfolio-api.<account>.workers.dev`. Set `GEMINI_API_KEY` (and
-  optionally `GITHUB_TOKEN`) with `wrangler secret put`, add the Pages origin to
-  `ALLOWED_ORIGINS`, and build the web with `NEXT_PUBLIC_API_URL` pointing at it.
+- **Analyser:** Worker `backfolio-api` on workers.dev.
+- **Site:** the static export on Cloudflare Pages at `backfolio.pages.dev`, built
+  against the Worker's address. The first deploy creates the Pages project.
 
-Planned addresses: `backfolio.pages.dev` (web) and `backfolio-api.<account>.workers.dev` (analyser).
+Repo secrets: `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit + Cloudflare Pages:
+Edit), `CLOUDFLARE_ACCOUNT_ID`, and optionally `GEMINI_API_KEY` and
+`ANALYSER_GITHUB_TOKEN`. Without the Cloudflare two, tests run and the deploy skips.
+
 
 ## Layout
 
