@@ -24,8 +24,10 @@ Open source. Commits to this product carry no AI co-author lines.
 
 ## Status
 
-- **Web** (`web/`): leaderboard, profile, project forks and README badge on sample
-  data, plus `/analyse`, which reads any public repo live.
+- **Web** (`web/`): a landing page, then leaderboard, profile, project forks and
+  README badge on sample data, plus `/analyse`, which reads any public repo live.
+  The landing takes after a big dev-platform marketing site; the app pages take
+  after a code host (header with context, boxed lists, review comments on lines).
 - **Analyser** (`server/`): a Cloudflare Worker. Given a public GitHub repo it
   pins the default branch to one commit, picks up to 40 files that hold
   decisions (manifests, deploy, schema, request/data/queue/auth code; never
@@ -59,13 +61,14 @@ pnpm build      # static export to out/
 ## Layout
 
 ```
-web/                     Next.js 16 static export, dark terminal UI (Geist Mono)
+web/                     Next.js 16 static export; light + dark (follows the system)
   src/lib/types.ts       Dev, Project, Fork shapes
   src/lib/sample.ts      made-up developers until profiles are real
   src/lib/rank.ts        tiers, leaderboard order, judging-word check
   src/lib/analyse.ts     calls the analyser, reads its event stream
-  src/components/forks.tsx  the spec sheet, shared by sample and live pages
-  src/app/               /, /analyse, /u/[handle], /u/[handle]/[project], /badge/[handle].svg
+  src/components/forks.tsx  forks as review comments, shared by sample and live pages
+  src/app/               / (landing), /leaderboard, /analyse, /u/[handle],
+                         /u/[handle]/[project], /badge/[handle].svg
 server/                  Cloudflare Worker (Hono + zod), free plan
   src/github.ts          repo → pinned commit → file tree → raw files
   src/pick.ts            which files are worth reading

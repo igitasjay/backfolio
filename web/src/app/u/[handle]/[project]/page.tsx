@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ForkThreads } from "@/components/forks";
 import { Icon } from "@/components/icons";
-import { profileNav } from "@/components/nav";
-import { Shell } from "@/components/shell";
-import { Avatar, Crumbs } from "@/components/ui";
+import { AppShell } from "@/components/shell";
+import { Avatar } from "@/components/ui";
 import { getDevs, getProject } from "@/lib/data";
 import { answered } from "@/lib/rank";
 import { AREAS } from "@/lib/types";
@@ -20,7 +19,7 @@ export function generateStaticParams(): Params[] {
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { handle, project } = await params;
   const found = getProject(handle, project);
-  return found ? { title: `${found.project.name} · @${handle}` } : {};
+  return found ? { title: `${handle}/${found.project.name}` } : {};
 }
 
 export default async function ProjectPage({ params }: { params: Promise<Params> }) {
@@ -29,88 +28,79 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
   if (!found) notFound();
   const { dev, project } = found;
 
-  const isPublic = project.repo.visibility === "public";
-  const codeBase = project.repo.visibility === "public" ? `${project.repo.url}/blob/${project.repo.branch}` : undefined;
+  const repo = project.repo;
+  const isPublic = repo.visibility === "public";
+  const codeBase = repo.visibility === "public" ? `${repo.url}/blob/${repo.branch}` : undefined;
   const done = answered(project.forks);
   const areas = AREAS.map((a) => ({ a, n: project.forks.filter((f) => f.area === a).length })).filter((x) => x.n > 0);
 
   return (
-    <Shell nav={profileNav(dev)}>
-      <Crumbs items={[{ label: dev.name, href: `/u/${dev.handle}/` }, { label: project.name }]} />
-
-      <div className="page-head">
-        <div className="row" style={{ gap: 12, alignItems: "flex-start" }}>
-          <Avatar name={project.name} size={48} square />
-          <div>
-            <h1 className="page-title row" style={{ gap: 8 }}>
-              {project.name}
-              <Icon name={isPublic ? "globe" : "lock"} label={isPublic ? "Public" : "Private"} />
-            </h1>
-            <p className="page-sub" style={{ marginTop: 0 }}>
-              {project.shape}
-            </p>
-          </div>
+    <AppShell
+      context={[{ label: dev.handle, href: `/u/${dev.handle}/` }, { label: project.name }]}
+      tabs={[
+        { href: `/u/${dev.handle}/${project.slug}/`, label: "Forks", icon: "fork", count: project.forks.length },
+        ...(repo.visibility === "public" ? [{ href: repo.url, label: "Code", icon: "code" as const, external: true }] : []),
+      ]}
+    >
+      <div className="title-row">
+        <Avatar name={dev.name} rating={dev.rating} size={24} />
+        <h1 className="name">{project.name}</h1>
+        <span className="lbl">{isPublic ? "Public" : "Private"}</span>
+        <div className="actions">
+          {repo.visibility === "public" ? (
+            <a className="btn btn-sm" href={repo.url} target="_blank" rel="noreferrer">
+              <Icon name="code" /> View code
+            </a>
+          ) : (
+            <span className="btn btn-sm" style={{ cursor: "default" }}>
+              <Icon name="lock" /> Code is private
+            </span>
+          )}
         </div>
-        {project.repo.visibility === "public" ? (
-          <a className="btn" href={project.repo.url} target="_blank" rel="noreferrer">
-            <Icon name="code" /> View code <Icon name="external" />
-          </a>
-        ) : (
-          <span className="badge">
-            <Icon name="lock" /> Private repo · code not shown
-          </span>
-        )}
       </div>
 
-      <div className="cols cols-main-first">
+      <div className="layout">
         <div>
           <ForkThreads forks={project.forks} codeBase={codeBase} author={dev} />
         </div>
+
         <aside className="aside">
-          <div>
-            <h3>Defended</h3>
-            <div className="big-num" style={{ fontSize: 24, lineHeight: "32px" }}>
-              {done} <span className="muted" style={{ fontSize: 16, fontWeight: 400 }}>of {project.forks.length}</span>
+          <div className="aside-section">
+            <h2>About</h2>
+            <p className="aside-about">{project.shape}</p>
+            <div className="wrap">
+              {project.stack.map((s) => (
+                <span key={s} className="topic">
+                  {s}
+                </span>
+              ))}
             </div>
-          </div>
-          <hr className="aside-rule" />
-          <div>
-            <h3>Repository</h3>
+            <div className="aside-line" style={{ marginTop: 16 }}>
+              <Icon name="check" /> <strong>{done}</strong> of {project.forks.length} defended
+            </div>
             <div className="aside-line">
-              <Icon name={isPublic ? "globe" : "lock"} /> {isPublic ? "Public" : "Private"}
+              <Icon name={isPublic ? "globe" : "lock"} /> {isPublic ? "Public code" : "Private code"}
             </div>
-            {project.repo.visibility === "public" && (
+            {repo.visibility === "public" && (
               <div className="aside-line">
-                <Icon name="branch" /> <span className="mono">{project.repo.branch}</span>
+                <Icon name="branch" /> <span className="mono">{repo.branch}</span>
               </div>
             )}
             <div className="aside-line">
               <Icon name="calendar" /> Analysed {project.analysedAt}
             </div>
           </div>
-          <hr className="aside-rule" />
-          <div>
-            <h3>Stack</h3>
-            <div className="wrap-row">
-              {project.stack.map((s) => (
-                <span key={s} className="badge">
-                  {s}
-                </span>
-              ))}
-            </div>
-          </div>
-          <hr className="aside-rule" />
-          <div>
-            <h3>Areas</h3>
+          <div className="aside-section">
+            <h2>Areas</h2>
             {areas.map(({ a, n }) => (
-              <div key={a} className="aside-line" style={{ justifyContent: "space-between" }}>
+              <div key={a} className="aside-line" style={{ justifyContent: "space-between", color: "var(--fg)" }}>
                 <span>{a}</span>
-                <span className="count-pill">{n}</span>
+                <span className="counter">{n}</span>
               </div>
             ))}
           </div>
         </aside>
       </div>
-    </Shell>
+    </AppShell>
   );
 }

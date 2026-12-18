@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ForkThreads } from "@/components/forks";
 import { Icon, type IconName } from "@/components/icons";
-import { Avatar } from "@/components/ui";
 import { AnalyseError, runAnalysis, type Analysis, type Step } from "@/lib/analyse";
 import { useQueryParam } from "@/lib/client-state";
 
@@ -125,10 +124,11 @@ export function Analyser() {
           Repository
         </label>
         <div className="row" style={{ flexWrap: "wrap", alignItems: "stretch" }}>
-          <div className="input-group" style={{ flex: 1, minWidth: 260 }}>
-            <span className="addon">github.com/</span>
+          <div className="input-group">
+            <span className="prefix">github.com /</span>
             <input
               id="repo"
+              className="input"
               placeholder="owner/repo"
               value={repo}
               onChange={(e) => setRepo(e.target.value.replace(/^\s*(https?:\/\/)?(www\.)?github\.com\//i, ""))}
@@ -138,39 +138,21 @@ export function Analyser() {
               disabled={running}
             />
           </div>
-          <button className="btn btn-confirm" type="submit" disabled={running || !repo.trim()}>
+          <button className="btn btn-primary" type="submit" disabled={running || !repo.trim()}>
             {running ? "Reading…" : "Read repo"}
           </button>
         </div>
-        <p className="form-help">Public repos only for now. Pasting a full GitHub link works too.</p>
+        <p className="note">Public repos only for now. A full GitHub link works too.</p>
       </form>
 
-      {state.kind !== "idle" && (
-        <div className="pipeline rise" aria-live="polite" aria-label="Progress">
-          {jobs(state).map((j, i) => (
-            <div key={j.name} className="row" style={{ gap: 0 }}>
-              {i > 0 && <span className="joint" aria-hidden />}
-              <span className={`job job-${j.status}`}>
-                <Icon name={JOB_ICON[j.status]} />
-                <span>{j.name}</span>
-                {j.detail && <span className="muted mono small">{j.detail}</span>}
-              </span>
-            </div>
-          ))}
-          {running && (
-            <span className="muted small" style={{ marginLeft: 12, fontVariantNumeric: "tabular-nums" }}>
-              {Math.max(0, Math.round((now - state.started) / 1000))}s
-            </span>
-          )}
-        </div>
-      )}
+      {state.kind !== "idle" && <Checks state={state} now={now} />}
 
       {state.kind === "failed" && (
-        <div className="alert rise" role="alert">
+        <div className="flash rise" role="alert">
           <Icon name="fail" />
           <span className="grow">{state.message}</span>
           {state.retry && (
-            <button className="btn" type="button" onClick={() => start(repo)}>
+            <button className="btn btn-sm" type="button" onClick={() => start(repo)}>
               Try again
             </button>
           )}
@@ -182,36 +164,65 @@ export function Analyser() {
   );
 }
 
+/** The steps as a checks list: one row per step with its status. */
+function Checks({ state, now }: { state: Exclude<State, { kind: "idle" }>; now: number }) {
+  const list = jobs(state);
+  const ok = list.filter((j) => j.status === "ok").length;
+  const failed = list.find((j) => j.status === "fail");
+  const summary =
+    state.kind === "done"
+      ? "All steps passed"
+      : failed
+        ? `Stopped at ${failed.name.toLowerCase()}`
+        : `${ok} of ${list.length} steps done · ${Math.max(0, Math.round((now - (state.kind === "running" ? state.started : now)) / 1000))}s`;
+  return (
+    <div className="box rise" style={{ marginTop: 24 }} aria-live="polite">
+      <div className="box-header">
+        <Icon
+          name={state.kind === "done" ? "check" : failed ? "fail" : "spinner"}
+          className={`icon ${state.kind === "done" ? "st-ok" : failed ? "st-fail" : "st-run"}`}
+        />
+        <strong>{summary}</strong>
+      </div>
+      {list.map((j) => (
+        <div key={j.name} className="check-row">
+          <Icon name={JOB_ICON[j.status]} className={`icon st-${j.status}`} />
+          <span className={j.status === "wait" ? "muted" : "name"}>{j.name}</span>
+          {j.detail && <span className="detail">{j.detail}</span>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function Result({ result, seconds }: { result: Analysis; seconds: number }) {
   const { repo } = result;
   return (
-    <div className="rise" style={{ marginTop: 28 }}>
-      <div className="page-head" style={{ marginTop: 0 }}>
-        <div className="row" style={{ gap: 12, alignItems: "flex-start" }}>
-          <Avatar name={repo.name} size={48} square />
-          <div>
-            <h2 className="page-title" style={{ fontSize: 20, lineHeight: "28px" }}>
-              {repo.owner} / {repo.name}
-            </h2>
-            <p className="page-sub" style={{ marginTop: 0 }}>
-              {result.shape}
-            </p>
-            <div className="wrap-row" style={{ marginTop: 6 }}>
-              {result.stack.map((s) => (
-                <span key={s} className="badge">
-                  {s}
-                </span>
-              ))}
-              <span className="badge">
-                <Icon name="commit" /> <span className="mono">{repo.sha.slice(0, 8)}</span>
-              </span>
-              <span className="badge badge-info">{result.cached ? "Read before" : `Read in ${seconds}s`}</span>
-            </div>
-          </div>
+    <div className="rise" style={{ marginTop: 32 }}>
+      <div className="title-row">
+        <Icon name="repo" className="icon muted" />
+        <h2 className="name">
+          <span style={{ fontWeight: 400 }}>{repo.owner} / </span>
+          {repo.name}
+        </h2>
+        <span className="lbl">Public</span>
+        <div className="actions">
+          <a className="btn btn-sm" href={`${repo.url}/tree/${repo.sha}`} target="_blank" rel="noreferrer">
+            <Icon name="code" /> View code
+          </a>
         </div>
-        <a className="btn" href={`${repo.url}/tree/${repo.sha}`} target="_blank" rel="noreferrer">
-          <Icon name="code" /> View code <Icon name="external" />
-        </a>
+      </div>
+      <p style={{ fontSize: 16, marginBottom: 8 }}>{result.shape}</p>
+      <div className="wrap" style={{ marginBottom: 16 }}>
+        {result.stack.map((s) => (
+          <span key={s} className="topic">
+            {s}
+          </span>
+        ))}
+        <span className="lbl">
+          <Icon name="commit" /> <span className="mono">{repo.sha.slice(0, 7)}</span>
+        </span>
+        <span className="lbl">{result.cached ? "Read before" : `Read in ${seconds}s`}</span>
       </div>
       <ForkThreads forks={result.forks} codeBase={`${repo.url}/blob/${repo.sha}`} />
     </div>

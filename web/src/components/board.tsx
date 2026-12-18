@@ -6,19 +6,20 @@ import { useQueryParam } from "@/lib/client-state";
 import { allForks, answered, leaderboard, stackShare, tierFor } from "@/lib/rank";
 import type { Dev } from "@/lib/types";
 import { Icon } from "./icons";
-import { Avatar, monthYear, TierLabel } from "./ui";
+import { Avatar, monthYear, TierTag } from "./ui";
 
 type Tab = "all" | "hireable";
 type Sort = "rating" | "defended" | "joined";
 
 /**
- * The leaderboard as a filtered list: tabs with counts, a filter field, a
- * stack picker and a sort with direction. Ranks are global, so filtering
- * hides rows but never renumbers them.
+ * The leaderboard as a filtered list, laid out like a pull-request list:
+ * a filter field above, a box with state tabs and menus in its header, one
+ * row per developer. Ranks are global, so filtering hides rows but never
+ * renumbers them.
  */
 export function Board({ devs }: { devs: Dev[] }) {
   const [tab, setTab] = useState<Tab>("all");
-  // Top-bar search lands here as ?q=; typing in the filter takes over from it.
+  // Header search lands here as ?q=; typing in the filter takes over from it.
   const fromUrl = useQueryParam("q");
   const [typed, setQ] = useState<string | null>(null);
   const q = typed ?? fromUrl;
@@ -45,102 +46,106 @@ export function Board({ devs }: { devs: Dev[] }) {
 
   return (
     <>
-      <div className="tabs" role="tablist" aria-label="Developers">
-        {(
-          [
-            ["all", "All", devs.length],
-            ["hireable", "Hireable", hireable],
-          ] as const
-        ).map(([id, label, count]) => (
-          <button key={id} type="button" role="tab" className="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
-            {label} <span className="count-pill">{count}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="filter-bar">
-        <label className="field">
+      <div className="row" style={{ marginBottom: 16 }}>
+        <label className="input-wrap">
           <Icon name="search" />
           <input
+            className="input"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Filter by name, handle or country"
             aria-label="Filter developers"
           />
         </label>
-        <select className="select" value={stack} onChange={(e) => setStack(e.target.value)} aria-label="Stack">
-          <option value="">Any stack</option>
-          {stacks.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-        <div className="split">
-          <select className="select" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort by">
-            <option value="rating">Rating</option>
-            <option value="defended">Forks defended</option>
-            <option value="joined">Joined</option>
-          </select>
-          <button
-            type="button"
-            className="btn"
-            style={{ padding: "0 8px" }}
-            onClick={() => setDesc((d) => !d)}
-            aria-label={desc ? "Sorted high to low" : "Sorted low to high"}
-            title={desc ? "High to low" : "Low to high"}
-          >
-            <Icon name={desc ? "sortDown" : "sortUp"} />
-          </button>
-        </div>
+        <Link href="/analyse/" className="btn btn-primary">
+          <span className="hide-sm">Analyse a repo</span>
+          <Icon name="scan" className="icon" />
+        </Link>
       </div>
 
-      {rows.length === 0 ? (
-        <p className="empty">No developers match these filters.</p>
-      ) : (
-        <ul className="list">
-          {rows.map(({ dev, rank }) => {
-            const forks = allForks(dev);
-            const tier = tierFor(dev.rating);
-            return (
-              <li key={dev.handle}>
-                <Link href={`/u/${dev.handle}/`} className="list-row">
-                  <Avatar name={dev.name} rating={dev.rating} size={40} />
-                  <div className="list-main">
-                    <div className="list-title">
-                      {dev.name} <span className="muted" style={{ fontWeight: 400 }}>@{dev.handle}</span>
-                    </div>
-                    <div className="list-meta">
-                      #{rank} · {dev.country} · joined {monthYear(dev.joined)} · {answered(forks)} of {forks.length} forks
-                      defended
-                    </div>
-                    <div className="wrap-row">
-                      <TierLabel rating={dev.rating} />
-                      {stackShare(dev.projects)
-                        .slice(0, 3)
-                        .map((s) => (
-                          <span key={s.name} className="badge">
-                            {s.name}
+      <div className="box">
+        <div className="box-header">
+          <div className="state-tabs" role="tablist" aria-label="Developers">
+            <button type="button" role="tab" aria-selected={tab === "all"} onClick={() => setTab("all")}>
+              <Icon name="people" /> {devs.length} All
+            </button>
+            <button type="button" role="tab" aria-selected={tab === "hireable"} onClick={() => setTab("hireable")}>
+              <Icon name="briefcase" /> {hireable} Hireable
+            </button>
+          </div>
+          <div className="row" style={{ marginLeft: "auto", gap: 4 }}>
+            <select className="menu-select" value={stack} onChange={(e) => setStack(e.target.value)} aria-label="Stack">
+              <option value="">Stack</option>
+              {stacks.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+            <select className="menu-select" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort by">
+              <option value="rating">Sort: rating</option>
+              <option value="defended">Sort: defended</option>
+              <option value="joined">Sort: joined</option>
+            </select>
+            <button
+              type="button"
+              className="btn btn-sm btn-icon"
+              style={{ width: 28, border: 0, background: "transparent", boxShadow: "none" }}
+              onClick={() => setDesc((d) => !d)}
+              aria-label={desc ? "Sorted high to low" : "Sorted low to high"}
+              title={desc ? "High to low" : "Low to high"}
+            >
+              <Icon name={desc ? "sortDown" : "sortUp"} />
+            </button>
+          </div>
+        </div>
+
+        {rows.length === 0 ? (
+          <p className="blankslate">No developers match these filters.</p>
+        ) : (
+          <ul>
+            {rows.map(({ dev, rank }) => {
+              const forks = allForks(dev);
+              const tier = tierFor(dev.rating);
+              return (
+                <li key={dev.handle}>
+                  <div className="box-row">
+                    <Avatar name={dev.name} rating={dev.rating} size={32} />
+                    <div className="grow">
+                      <div className="wrap" style={{ gap: "2px 8px" }}>
+                        <Link href={`/u/${dev.handle}/`} className="row-title">
+                          {dev.name}
+                        </Link>
+                        <TierTag rating={dev.rating} />
+                        {dev.hireable && (
+                          <span className="lbl lbl-success">
+                            <Icon name="briefcase" /> Hireable
                           </span>
-                        ))}
+                        )}
+                      </div>
+                      <div className="row-meta">
+                        #{rank} · @{dev.handle} · {dev.country} · joined {monthYear(dev.joined)} ·{" "}
+                        {stackShare(dev.projects)
+                          .slice(0, 3)
+                          .map((s) => s.name)
+                          .join(", ")}
+                      </div>
+                    </div>
+                    <div className="row-side">
+                      <span className="rating" style={{ color: tier.color }}>
+                        {dev.rating}
+                      </span>
+                      <span className="small muted row" style={{ gap: 4 }} title="Forks defended">
+                        <Icon name="check" /> {answered(forks)}/{forks.length}
+                      </span>
                     </div>
                   </div>
-                  <div className="list-side">
-                    <span className="rating" style={{ color: tier.color }}>
-                      {dev.rating}
-                    </span>
-                    {dev.hireable && (
-                      <span className="badge badge-ok">
-                        <Icon name="check" /> Hireable
-                      </span>
-                    )}
-                  </div>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
     </>
   );
 }

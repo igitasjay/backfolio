@@ -1,18 +1,16 @@
 import Link from "next/link";
-import { Shell } from "@/components/shell";
-import { exploreNav } from "@/components/ui";
-import { getDevs } from "@/lib/data";
+import { AppShell } from "@/components/shell";
 
 export default function NotFound() {
   return (
-    <Shell nav={exploreNav(getDevs().length)}>
-      <div className="empty" style={{ paddingTop: 80 }}>
-        <div className="page-title">404</div>
-        <p>Page not found.</p>
-        <Link href="/" className="btn">
-          Back to the leaderboard
+    <AppShell context={[{ label: "Not found" }]} width="sm">
+      <div className="blankslate" style={{ paddingTop: 64 }}>
+        <p className="big-num" style={{ color: "var(--fg)" }}>404</p>
+        <p style={{ margin: "8px 0 16px" }}>This page isn&apos;t here.</p>
+        <Link href="/leaderboard/" className="btn">
+          Go to the leaderboard
         </Link>
       </div>
-    </Shell>
+    </AppShell>
   );
 }

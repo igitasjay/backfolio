@@ -1,37 +1,4 @@
-import Link from "next/link";
-import { Fragment } from "react";
 import { tierFor } from "@/lib/rank";
-import type { NavSection } from "./shell";
-
-/** Sidebar for pages that browse the whole site. */
-export function exploreNav(devCount: number): NavSection[] {
-  return [
-    {
-      title: "Explore",
-      items: [
-        { href: "/", label: "Leaderboard", icon: "trophy", count: devCount },
-        { href: "/analyse/", label: "Analyse a repo", icon: "scan" },
-      ],
-    },
-  ];
-}
-
-export function Crumbs({ items }: { items: { label: React.ReactNode; href?: string }[] }) {
-  return (
-    <nav className="crumbs" aria-label="Breadcrumb">
-      {items.map((c, i) => (
-        <Fragment key={i}>
-          {i > 0 && <span className="sep">/</span>}
-          {c.href ? (
-            <Link href={c.href}>{c.label}</Link>
-          ) : (
-            <span aria-current="page">{c.label}</span>
-          )}
-        </Fragment>
-      ))}
-    </nav>
-  );
-}
 
 export function initials(name: string) {
   return name
@@ -42,13 +9,23 @@ export function initials(name: string) {
     .join("");
 }
 
-/** Initials on the tier colour, the way avatars appear everywhere. */
-export function Avatar({ name, rating, size = 32, square }: { name: string; rating?: number; size?: number; square?: boolean }) {
+/** Round initials on the tier colour, the way avatars appear everywhere. */
+export function Avatar({
+  name,
+  rating,
+  size = 32,
+  className = "",
+}: {
+  name: string;
+  rating?: number;
+  size?: number;
+  className?: string;
+}) {
   const bg = rating === undefined ? "var(--tier-stub)" : tierFor(rating).color;
   return (
     <span
-      className={`avatar ${square ? "avatar-sq" : ""}`}
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.4), background: bg }}
+      className={`avatar ${className}`}
+      style={{ width: size, height: size, fontSize: Math.max(10, Math.round(size * 0.38)), background: bg }}
       aria-hidden
     >
       {initials(name)}
@@ -56,22 +33,21 @@ export function Avatar({ name, rating, size = 32, square }: { name: string; rati
   );
 }
 
-/** Scoped label `tier | kernel`, filled with the tier colour. */
-export function TierLabel({ rating }: { rating: number }) {
+/** Tier as a tinted label in its own colour. */
+export function TierTag({ rating }: { rating: number }) {
   const tier = tierFor(rating);
   return (
-    <span className="label" style={{ "--c": tier.color } as React.CSSProperties}>
-      <span className="k">tier</span>
-      <span className="v">{tier.name.toLowerCase()}</span>
+    <span className="tag" style={{ "--c": tier.color } as React.CSSProperties}>
+      {tier.name}
     </span>
   );
 }
 
 /** Rating history as one line, last point marked. */
-export function Sparkline({ points, color, height = 48 }: { points: number[]; color: string; height?: number }) {
-  const w = 240;
+export function Sparkline({ points, color, height = 56 }: { points: number[]; color: string; height?: number }) {
+  const w = 600;
   const h = height;
-  const pad = 4;
+  const pad = 5;
   const min = Math.min(...points);
   const max = Math.max(...points);
   const span = max - min || 1;
@@ -92,7 +68,7 @@ export function Sparkline({ points, color, height = 48 }: { points: number[]; co
         strokeLinecap="round"
         vectorEffect="non-scaling-stroke"
       />
-      <circle cx={last[0]} cy={last[1]} r="3.5" fill={color} />
+      {last && <circle cx={last[0]} cy={last[1]} r="3.5" fill={color} />}
     </svg>
   );
 }
@@ -101,9 +77,9 @@ export function Sparkline({ points, color, height = 48 }: { points: number[]; co
 const STACK_COLORS: Record<string, string> = {
   Go: "#00add8",
   TypeScript: "#3178c6",
-  Python: "#e0b13a",
-  Rust: "#c4683a",
-  PHP: "#7a86b8",
+  Python: "#3572a5",
+  Rust: "#dea584",
+  PHP: "#4f5d95",
   Java: "#b07219",
   Postgres: "#336791",
   MySQL: "#4479a1",
@@ -112,10 +88,10 @@ const STACK_COLORS: Record<string, string> = {
 };
 
 export function stackColor(name: string): string {
-  return STACK_COLORS[name] ?? "#89888d";
+  return STACK_COLORS[name] ?? "#8b949e";
 }
 
 export function monthYear(iso: string) {
   const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
-  return d.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  return d.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
 }

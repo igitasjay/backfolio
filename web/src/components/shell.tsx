@@ -2,14 +2,11 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { useStoredFlag } from "@/lib/client-state";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "./icons";
 
-export type NavItem = { href: string; label: string; icon?: IconName; count?: number; sub?: boolean };
-export type NavSection = { title: string; items: NavItem[] };
-
-const COLLAPSE_KEY = "defend.sidebar.collapsed";
+export type Crumb = { label: string; href?: string };
+export type Tab = { href: string; label: string; icon?: IconName; count?: number; external?: boolean };
 
 /** Looks like a repo link or owner/repo, so search sends it to the analyser. */
 function looksLikeRepo(q: string) {
@@ -17,22 +14,26 @@ function looksLikeRepo(q: string) {
 }
 
 /**
- * The app frame: top bar with search, a sidebar for the current context,
- * and the page inside one rounded panel. On narrow screens the sidebar
- * slides in from the left as a drawer.
+ * App frame: header bar with the logo, where you are, and search; optional
+ * underline tabs; the page; a quiet footer.
  */
-export function Shell({ nav, children }: { nav: NavSection[]; children: React.ReactNode }) {
+export function AppShell({
+  context,
+  tabs,
+  width = "lg",
+  children,
+}: {
+  context: Crumb[];
+  tabs?: Tab[];
+  width?: "lg" | "md" | "sm";
+  children: React.ReactNode;
+}) {
   const pathname = usePathname();
   const router = useRouter();
-  const [collapsed, setCollapsed] = useStoredFlag(COLLAPSE_KEY);
-  // The drawer belongs to the page it was opened on, so moving to another page closes it.
-  const [drawerFor, setDrawerFor] = useState<string | null>(null);
-  const drawer = drawerFor === pathname;
-  const setDrawer = (open: boolean) => setDrawerFor(open ? pathname : null);
   const [q, setQ] = useState("");
   const search = useRef<HTMLInputElement>(null);
 
-  // "/" jumps to search, Escape closes the drawer.
+  // "/" jumps to search, like most code hosts.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const typing = e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
@@ -40,97 +41,100 @@ export function Shell({ nav, children }: { nav: NavSection[]; children: React.Re
         e.preventDefault();
         search.current?.focus();
       }
-      if (e.key === "Escape") setDrawerFor(null);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-
-  function toggleSidebar() {
-    if (window.matchMedia("(max-width: 1024px)").matches) {
-      setDrawer(!drawer);
-      return;
-    }
-    setCollapsed(!collapsed);
-  }
 
   function onSearch(e: React.FormEvent) {
     e.preventDefault();
     const value = q.trim();
     if (!value) return;
     if (looksLikeRepo(value)) router.push(`/analyse/?repo=${encodeURIComponent(value)}`);
-    else router.push(`/?q=${encodeURIComponent(value)}`);
+    else router.push(`/leaderboard/?q=${encodeURIComponent(value)}`);
   }
 
-  const isCurrent = (href: string) => pathname === href || pathname === href.replace(/\/$/, "");
+  const containerClass = `container ${width === "md" ? "container-md" : width === "sm" ? "container-sm" : ""}`;
 
   return (
-    <div className={`${collapsed ? "collapsed" : ""} ${drawer ? "drawer-open" : ""}`}>
-      <header className="topbar">
-        <button type="button" className="icon-btn" onClick={toggleSidebar} aria-label="Toggle sidebar">
-          <Icon name="menu" />
-        </button>
-        <Link href="/" className="brand">
-          <span className="brand-mark" aria-hidden>
+    <>
+      <header className="header">
+        <div className="header-bar">
+          <Link href="/" className="logo" aria-label="Defend home">
             ›_
-          </span>
-          <span className="brand-name">defend</span>
-        </Link>
-        <form className="search-pill" role="search" onSubmit={onSearch}>
-          <Icon name="search" />
-          <input
-            ref={search}
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search developers or paste a repo…"
-            aria-label="Search developers or paste a repo"
-            autoComplete="off"
-            spellCheck={false}
-          />
-          <span className="kbd" aria-hidden>
-            /
-          </span>
-        </form>
-        <div className="topbar-actions">
-          <Link href="/analyse/" className="btn btn-strong">
-            <Icon name="scan" />
-            <span className="btn-label">Analyse a repo</span>
           </Link>
-        </div>
-      </header>
-
-      <div className="shell">
-        <nav className="sidebar" aria-label="Sidebar">
-          {nav.map((section, i) => (
-            <div key={section.title}>
-              {i > 0 && <div className="side-gap" />}
-              <div className="side-title">{section.title}</div>
-              {section.items.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`side-item ${item.sub ? "side-sub" : ""}`}
-                  aria-current={isCurrent(item.href) ? "page" : undefined}
-                >
-                  {item.icon && <Icon name={item.icon} />}
-                  <span>{item.label}</span>
-                  {item.count !== undefined && <span className="count">{item.count}</span>}
-                </Link>
-              ))}
-            </div>
-          ))}
-          <div className="side-foot">
-            <button type="button" className="side-item" onClick={toggleSidebar}>
-              <Icon name="collapse" />
-              <span>Collapse sidebar</span>
-            </button>
+          <nav className="context" aria-label="Breadcrumb">
+            {context.map((c, i) => (
+              <Fragment key={i}>
+                {i > 0 && <span className="sep">/</span>}
+                {c.href && i < context.length - 1 ? (
+                  <Link href={c.href}>{c.label}</Link>
+                ) : (
+                  <span aria-current="page">{c.label}</span>
+                )}
+              </Fragment>
+            ))}
+          </nav>
+          <form className="header-search" role="search" onSubmit={onSearch}>
+            <Icon name="search" />
+            <input
+              ref={search}
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search people or paste a repo"
+              aria-label="Search people or paste a repo"
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <span className="kbd" aria-hidden>
+              /
+            </span>
+          </form>
+          <div className="header-actions">
+            <Link href="/leaderboard/" className="btn btn-icon" aria-label="Leaderboard" title="Leaderboard">
+              <Icon name="trophy" />
+            </Link>
+            <Link href="/analyse/" className="btn">
+              <Icon name="scan" />
+              <span className="hide-sm">Analyse a repo</span>
+            </Link>
           </div>
-        </nav>
-        <div className="scrim" onClick={() => setDrawer(false)} aria-hidden />
-        <main className="main">
-          <div className="panel">{children}</div>
-        </main>
-      </div>
-    </div>
+        </div>
+        {tabs && tabs.length > 0 && (
+          <nav className="unav" aria-label="Sections">
+            {tabs.map((t) => {
+              const current = !t.external && (pathname === t.href || pathname === t.href.replace(/\/$/, ""));
+              const inner = (
+                <span className="inner">
+                  {t.icon && <Icon name={t.icon} />}
+                  {t.label}
+                  {t.count !== undefined && <span className="counter">{t.count}</span>}
+                  {t.external && <Icon name="external" />}
+                </span>
+              );
+              return t.external ? (
+                <a key={t.href} href={t.href} target="_blank" rel="noreferrer">
+                  {inner}
+                </a>
+              ) : (
+                <Link key={t.href} href={t.href} aria-current={current ? "page" : undefined}>
+                  {inner}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
+      </header>
+      <main className={containerClass}>{children}</main>
+      <footer className="footer">
+        <span className="logo" aria-hidden>
+          ›_
+        </span>
+        <span>© 2026 Defend · sample data</span>
+        <Link href="/leaderboard/">Leaderboard</Link>
+        <Link href="/analyse/">Analyse a repo</Link>
+        <Link href="/">About</Link>
+      </footer>
+    </>
   );
 }

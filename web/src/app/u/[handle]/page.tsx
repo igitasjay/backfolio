@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/icons";
-import { profileNav } from "@/components/nav";
-import { Shell } from "@/components/shell";
-import { Avatar, Crumbs, monthYear, Sparkline, stackColor, TierLabel } from "@/components/ui";
+import { AppShell } from "@/components/shell";
+import { Avatar, monthYear, Sparkline, stackColor, TierTag } from "@/components/ui";
 import { getDev, getDevs } from "@/lib/data";
 import { allForks, answered, stackShare, standing, tierFor } from "@/lib/rank";
 
@@ -25,8 +24,9 @@ export default async function ProfilePage({ params }: { params: Promise<Params> 
   const dev = getDev((await params).handle);
   if (!dev) notFound();
 
+  const devs = getDevs();
   const tier = tierFor(dev.rating);
-  const { rank, top } = standing(getDevs(), dev.handle);
+  const { rank, top } = standing(devs, dev.handle);
   const forks = allForks(dev);
   const done = answered(forks);
   const peak = Math.max(...dev.history);
@@ -35,172 +35,157 @@ export default async function ProfilePage({ params }: { params: Promise<Params> 
   const badge = `[![defend](https://defend.example/badge/${dev.handle}.svg)](https://defend.example/u/${dev.handle})`;
 
   return (
-    <Shell nav={profileNav(dev)}>
-      <Crumbs items={[{ label: "Leaderboard", href: "/" }, { label: dev.name }]} />
-
-      <div className="profile-head">
-        <Avatar name={dev.name} rating={dev.rating} size={88} />
-        <div>
-          <h1 className="profile-name">{dev.name}</h1>
-          <div className="profile-handle">@{dev.handle}</div>
-          <div className="wrap-row" style={{ marginTop: 8 }}>
-            <TierLabel rating={dev.rating} />
-            {dev.hireable && (
-              <span className="badge badge-ok">
-                <Icon name="check" /> Hireable
-              </span>
-            )}
+    <AppShell
+      context={[{ label: dev.handle }]}
+      tabs={[
+        { href: `/u/${dev.handle}/`, label: "Overview", icon: "user" },
+        ...dev.projects.map((p) => ({
+          href: `/u/${dev.handle}/${p.slug}/`,
+          label: p.name,
+          icon: "repo" as const,
+          count: p.forks.length,
+        })),
+      ]}
+    >
+      <div className="layout layout-profile">
+        {/* Left column: who they are */}
+        <aside className="vcard">
+          <Avatar name={dev.name} rating={dev.rating} size={296} className="vcard-avatar" />
+          <div className="vcard-names">
+            <h1 className="vcard-name">{dev.name}</h1>
+            <div className="vcard-handle">{dev.handle}</div>
           </div>
-        </div>
-      </div>
-
-      <div className="cols">
-        <div>
-          <section className="card">
-            <div className="card-head">
-              <span>Rating</span>
-              <span className="muted small" style={{ fontWeight: 400 }}>
-                peak {peak}
-              </span>
-            </div>
-            <div className="card-body" style={{ display: "flex", gap: 24, alignItems: "center", flexWrap: "wrap" }}>
-              <div>
-                <div className="big-num" style={{ color: tier.color }}>
-                  {dev.rating}
-                </div>
-                <div className="muted small">
-                  #{rank} of {getDevs().length} · top {top}%
-                </div>
+          <div className="vcard-rest">
+            {dev.hireable ? (
+              <div className="btn btn-block" style={{ cursor: "default" }}>
+                <Icon name="briefcase" /> Open to work
               </div>
-              <div style={{ flex: 1, minWidth: 180 }}>
-                <Sparkline points={dev.history} color={tier.color} />
-              </div>
-            </div>
-            <div className="stat-grid">
-              <div>
-                <span className="muted small">Projects</span>
-                <strong>{dev.projects.length}</strong>
-              </div>
-              <div>
-                <span className="muted small">Forks found</span>
-                <strong>{forks.length}</strong>
-              </div>
-              <div>
-                <span className="muted small">Defended</span>
-                <strong>
-                  {done}
-                  <span className="muted" style={{ fontWeight: 400 }}>
-                    {" "}
-                    / {forks.length}
-                  </span>
-                </strong>
-              </div>
-              <div>
-                <span className="muted small">Public code</span>
-                <strong>
-                  {publicCount}
-                  <span className="muted" style={{ fontWeight: 400 }}>
-                    {" "}
-                    / {dev.projects.length}
-                  </span>
-                </strong>
-              </div>
-            </div>
-          </section>
-
-          <section className="card">
-            <div className="card-head">
+            ) : null}
+            <div className="aside-line">
+              <TierTag rating={dev.rating} />
               <span>
-                Projects <span className="count-pill">{dev.projects.length}</span>
+                <strong>{dev.rating}</strong> · #{rank} of {devs.length}
               </span>
             </div>
-            <ul className="list">
-              {dev.projects.map((p) => {
-                const d = answered(p.forks);
-                const open = p.forks.length - d;
-                return (
-                  <li key={p.slug}>
-                    <Link href={`/u/${dev.handle}/${p.slug}/`} className="list-row">
-                      <Avatar name={p.name} size={36} square />
-                      <div className="list-main">
-                        <div className="list-title row" style={{ gap: 6 }}>
-                          {p.name}
-                          <Icon
-                            name={p.repo.visibility === "public" ? "globe" : "lock"}
-                            label={p.repo.visibility === "public" ? "Public" : "Private"}
-                          />
-                        </div>
-                        <div className="list-meta">{p.shape}</div>
-                        <div className="wrap-row">
-                          {p.stack.map((s) => (
-                            <span key={s} className="badge">
-                              {s}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                      <div className="list-side">
-                        <span className="small muted">
-                          <strong style={{ color: "var(--text)" }}>{p.forks.length}</strong> forks
-                        </span>
-                        {open === 0 ? (
-                          <span className="badge badge-ok">
-                            <Icon name="check" /> All defended
-                          </span>
-                        ) : (
-                          <span className="badge">{open} open</span>
-                        )}
-                      </div>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        </div>
-
-        <aside className="aside">
-          <div>
-            <h3>Info</h3>
             <div className="aside-line">
               <Icon name="location" /> {dev.country}
             </div>
             <div className="aside-line">
-              <Icon name="calendar" /> Member since {monthYear(dev.joined)}
+              <Icon name="calendar" /> Joined {monthYear(dev.joined)}
             </div>
-            <div className="aside-line">
-              <Icon name="rank" /> Rank #{rank}
+
+            <div className="aside-section" style={{ marginTop: 16 }}>
+              <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 8 }}>Stack</h2>
+              <div className="lang-bar" aria-hidden>
+                {stack.map((s) => (
+                  <span key={s.name} style={{ flex: s.share, background: stackColor(s.name) }} />
+                ))}
+              </div>
+              <div className="lang-legend">
+                {stack.map((s) => (
+                  <span key={s.name}>
+                    <span className="dot" style={{ background: stackColor(s.name) }} />
+                    {s.name} <span className="pct">{Math.round(s.share * 100)}%</span>
+                  </span>
+                ))}
+              </div>
             </div>
-            <div className="aside-line">
-              <Icon name="briefcase" /> {dev.hireable ? "Open to work" : "Not looking"}
+
+            <div className="aside-section">
+              <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 8 }}>README badge</h2>
+              {/* eslint-disable-next-line @next/next/no-img-element -- a static SVG, nothing to optimise */}
+              <img
+                src={`/badge/${dev.handle}.svg`}
+                alt={`defend rating ${dev.rating}`}
+                height={20}
+                style={{ display: "block", marginBottom: 8 }}
+              />
+              <code className="snippet">{badge}</code>
             </div>
-          </div>
-          <hr className="aside-rule" />
-          <div>
-            <h3>Stack</h3>
-            <div className="lang-bar" aria-hidden>
-              {stack.map((s) => (
-                <span key={s.name} style={{ flex: s.share, background: stackColor(s.name) }} />
-              ))}
-            </div>
-            <div className="lang-legend">
-              {stack.map((s) => (
-                <span key={s.name}>
-                  <span className="dot" style={{ background: stackColor(s.name) }} />
-                  {s.name} {Math.round(s.share * 100)}%
-                </span>
-              ))}
-            </div>
-          </div>
-          <hr className="aside-rule" />
-          <div>
-            <h3>README badge</h3>
-            {/* eslint-disable-next-line @next/next/no-img-element -- a static SVG, nothing to optimise */}
-            <img src={`/badge/${dev.handle}.svg`} alt={`defend rating ${dev.rating}`} height={20} style={{ display: "block", margin: "6px 0 8px" }} />
-            <code className="snippet">{badge}</code>
           </div>
         </aside>
+
+        {/* Right column: what they built and how it's going */}
+        <div>
+          <h2 className="section-title">Projects</h2>
+          <div className="pinned">
+            {dev.projects.map((p) => {
+              const d = answered(p.forks);
+              const isPublic = p.repo.visibility === "public";
+              return (
+                <div key={p.slug} className="pin">
+                  <div className="row">
+                    <Icon name="repo" className="icon muted" />
+                    <Link href={`/u/${dev.handle}/${p.slug}/`} style={{ fontWeight: 600 }}>
+                      {p.name}
+                    </Link>
+                    <span className="lbl">{isPublic ? "Public" : "Private"}</span>
+                  </div>
+                  <p className="pin-desc">{p.shape}</p>
+                  <div className="pin-meta">
+                    {p.stack[0] && (
+                      <span>
+                        <span className="dot" style={{ background: stackColor(p.stack[0]) }} /> {p.stack[0]}
+                      </span>
+                    )}
+                    <span title="Forks found">
+                      <Icon name="fork" /> {p.forks.length}
+                    </span>
+                    <span title="Defended">
+                      <Icon name="check" /> {d} defended
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <h2 className="section-title" style={{ marginTop: 24 }}>
+            Rating over time
+          </h2>
+          <div className="box">
+            <div className="box-body">
+              <div className="row" style={{ alignItems: "baseline", flexWrap: "wrap", gap: "4px 12px", marginBottom: 8 }}>
+                <span className="big-num" style={{ color: tier.color }}>
+                  {dev.rating}
+                </span>
+                <span className="muted">
+                  top {top}% · peak {peak}
+                </span>
+              </div>
+              <Sparkline points={dev.history} color={tier.color} />
+            </div>
+            <div className="stats">
+              <div>
+                <span className="small muted">Projects</span>
+                <strong>{dev.projects.length}</strong>
+              </div>
+              <div>
+                <span className="small muted">Forks found</span>
+                <strong>{forks.length}</strong>
+              </div>
+              <div>
+                <span className="small muted">Defended</span>
+                <strong>
+                  {done}
+                  <span className="muted" style={{ fontWeight: 400 }}>
+                    /{forks.length}
+                  </span>
+                </strong>
+              </div>
+              <div>
+                <span className="small muted">Public code</span>
+                <strong>
+                  {publicCount}
+                  <span className="muted" style={{ fontWeight: 400 }}>
+                    /{dev.projects.length}
+                  </span>
+                </strong>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-    </Shell>
+    </AppShell>
   );
 }
