@@ -1,38 +1,20 @@
 import { Board } from "@/components/board";
-import { Foot, TopBar } from "@/components/chrome";
+import { Shell } from "@/components/shell";
+import { Crumbs, exploreNav } from "@/components/ui";
 import { getDevs } from "@/lib/data";
-import { allForks, answered } from "@/lib/rank";
 
 export default function LeaderboardPage() {
   const devs = getDevs();
-  const forks = devs.flatMap(allForks);
-  const projects = devs.reduce((n, d) => n + d.projects.length, 0);
-
   return (
-    <>
-      <TopBar current="board" />
-      <main className="wrap page">
-        <div className="grid stats-row">
-          <section className="panel">
-            <div className="label">developers</div>
-            <div className="big">{devs.length}</div>
-          </section>
-          <section className="panel">
-            <div className="label">projects read</div>
-            <div className="big">{projects}</div>
-          </section>
-          <section className="panel">
-            <div className="label">forks found</div>
-            <div className="big">{forks.length}</div>
-          </section>
-          <section className="panel">
-            <div className="label">defended</div>
-            <div className="big">{answered(forks)}</div>
-          </section>
+    <Shell nav={exploreNav(devs.length)}>
+      <Crumbs items={[{ label: "Explore", href: "/" }, { label: "Leaderboard" }]} />
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">Leaderboard</h1>
+          <p className="page-sub">Backend developers, ranked by how they defend the trade-offs in their own code.</p>
         </div>
-        <Board devs={devs} />
-      </main>
-      <Foot />
-    </>
+      </div>
+      <Board devs={devs} />
+    </Shell>
   );
 }

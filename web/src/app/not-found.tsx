@@ -1,18 +1,18 @@
 import Link from "next/link";
-import { Foot, TopBar } from "@/components/chrome";
+import { Shell } from "@/components/shell";
+import { exploreNav } from "@/components/ui";
+import { getDevs } from "@/lib/data";
 
 export default function NotFound() {
   return (
-    <>
-      <TopBar />
-      <main className="wrap page">
-        <div className="big">404</div>
-        <p className="label">Nothing here.</p>
-        <Link href="/" className="btn" style={{ marginTop: 12 }}>
-          leaderboard
+    <Shell nav={exploreNav(getDevs().length)}>
+      <div className="empty" style={{ paddingTop: 80 }}>
+        <div className="page-title">404</div>
+        <p>Page not found.</p>
+        <Link href="/" className="btn">
+          Back to the leaderboard
         </Link>
-      </main>
-      <Foot />
-    </>
+      </div>
+    </Shell>
   );
 }

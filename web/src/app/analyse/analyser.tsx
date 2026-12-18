@@ -1,30 +1,58 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ForkSheet } from "@/components/forks";
+import { ForkThreads } from "@/components/forks";
+import { Icon, type IconName } from "@/components/icons";
+import { Avatar } from "@/components/ui";
 import { AnalyseError, runAnalysis, type Analysis, type Step } from "@/lib/analyse";
+import { useQueryParam } from "@/lib/client-state";
 
 type State =
   | { kind: "idle" }
   | { kind: "running"; steps: Step[]; started: number }
-  | { kind: "done"; result: Analysis; seconds: number }
-  | { kind: "failed"; message: string; retry: boolean };
+  | { kind: "done"; result: Analysis; steps: Step[]; seconds: number }
+  | { kind: "failed"; message: string; retry: boolean; steps: Step[] };
 
-function stepText(s: Step): string {
-  switch (s.step) {
-    case "repo":
-      return "finding the repo";
-    case "tree":
-      return `pinned commit ${s.sha}`;
-    case "files":
-      return `picked ${s.count} files`;
-    case "reading":
-      return `reading ${s.files} files for trade-offs`;
+type JobStatus = "ok" | "run" | "wait" | "fail";
+
+/** The four pipeline jobs and where each stands, from the steps seen so far. */
+export function jobs(state: State): { name: string; detail?: string; status: JobStatus }[] {
+  const steps = state.kind === "idle" ? [] : state.steps;
+  const has = (s: Step["step"]) => steps.some((x) => x.step === s);
+  const tree = steps.find((x) => x.step === "tree");
+  const files = steps.find((x) => x.step === "files");
+  const reading = steps.find((x) => x.step === "reading");
+  const done = state.kind === "done";
+
+  const list: { name: string; detail?: string; status: JobStatus }[] = [
+    { name: "Find repo", status: done || has("tree") ? "ok" : has("repo") ? "run" : "wait" },
+    { name: "Pin commit", detail: tree?.step === "tree" ? tree.sha : undefined, status: done || has("tree") ? "ok" : "wait" },
+    {
+      name: "Pick files",
+      detail: files?.step === "files" ? `${files.count}` : undefined,
+      status: done || has("files") ? "ok" : has("tree") ? "run" : "wait",
+    },
+    {
+      name: "Read code",
+      detail: reading?.step === "reading" ? `${reading.files} files` : undefined,
+      status: done ? "ok" : has("reading") ? "run" : "wait",
+    },
+  ];
+  if (state.kind === "failed") {
+    const at = list.findIndex((j) => j.status !== "ok");
+    if (at >= 0) list[at] = { ...list[at], status: "fail" };
+    for (let i = at + 1; i > 0 && i < list.length; i++) list[i] = { ...list[i], status: "wait" };
   }
+  return list;
 }
 
+const JOB_ICON: Record<JobStatus, IconName> = { ok: "check", run: "spinner", wait: "open", fail: "fail" };
+
 export function Analyser() {
-  const [repo, setRepo] = useState("");
+  // The top-bar search sends pasted repo links here as ?repo=.
+  const fromUrl = useQueryParam("repo");
+  const [typed, setRepo] = useState<string | null>(null);
+  const repo = typed ?? fromUrl.replace(/^\s*(https?:\/\/)?(www\.)?github\.com\//i, "");
   const [state, setState] = useState<State>({ kind: "idle" });
   const [now, setNow] = useState(0);
   const abort = useRef<AbortController | null>(null);
@@ -38,9 +66,8 @@ export function Analyser() {
 
   useEffect(() => () => abort.current?.abort(), []);
 
-  async function start(e?: React.FormEvent) {
-    e?.preventDefault();
-    const value = repo.trim();
+  async function start(value: string) {
+    value = value.trim();
     if (!value) return;
     abort.current?.abort();
     const ctl = new AbortController();
@@ -48,16 +75,20 @@ export function Analyser() {
     const started = Date.now();
     setNow(started);
     setState({ kind: "running", steps: [], started });
+    let steps: Step[] = [];
     try {
       await runAnalysis(
         value,
         (ev) => {
           if (ctl.signal.aborted) return;
-          if (ev.type === "step")
-            setState((s) => (s.kind === "running" ? { ...s, steps: [...s.steps, ev.data] } : s));
-          else if (ev.type === "done")
-            setState({ kind: "done", result: ev.data, seconds: Math.round((Date.now() - started) / 1000) });
-          else setState({ kind: "failed", message: ev.data.message, retry: ev.data.retry });
+          if (ev.type === "step") {
+            steps = [...steps, ev.data];
+            setState({ kind: "running", steps, started });
+          } else if (ev.type === "done") {
+            setState({ kind: "done", result: ev.data, steps, seconds: Math.round((Date.now() - started) / 1000) });
+          } else {
+            setState({ kind: "failed", message: ev.data.message, retry: ev.data.retry, steps });
+          }
         },
         ctl.signal,
       );
@@ -67,56 +98,80 @@ export function Analyser() {
         kind: "failed",
         message: err instanceof AnalyseError ? err.message : "Something went wrong. Try again.",
         retry: err instanceof AnalyseError ? err.retry : true,
+        steps,
       });
     }
   }
+
+  // Arriving with ?repo= starts reading straight away, once.
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!fromUrl || autoStarted.current) return;
+    autoStarted.current = true;
+    void start(fromUrl);
+  }, [fromUrl]);
 
   const running = state.kind === "running";
 
   return (
     <>
-      <form className="analyse-form" onSubmit={start}>
-        <label className="label" htmlFor="repo">
-          public GitHub repo
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void start(repo);
+        }}
+      >
+        <label className="form-label" htmlFor="repo">
+          Repository
         </label>
-        <div className="analyse-row">
-          <input
-            id="repo"
-            className="input"
-            placeholder="github.com/owner/repo"
-            value={repo}
-            onChange={(e) => setRepo(e.target.value)}
-            autoComplete="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            inputMode="url"
-            disabled={running}
-          />
-          <button className="btn btn-accent" type="submit" disabled={running || !repo.trim()}>
-            {running ? "reading…" : "read repo"}
+        <div className="row" style={{ flexWrap: "wrap", alignItems: "stretch" }}>
+          <div className="input-group" style={{ flex: 1, minWidth: 260 }}>
+            <span className="addon">github.com/</span>
+            <input
+              id="repo"
+              placeholder="owner/repo"
+              value={repo}
+              onChange={(e) => setRepo(e.target.value.replace(/^\s*(https?:\/\/)?(www\.)?github\.com\//i, ""))}
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              disabled={running}
+            />
+          </div>
+          <button className="btn btn-confirm" type="submit" disabled={running || !repo.trim()}>
+            {running ? "Reading…" : "Read repo"}
           </button>
         </div>
+        <p className="form-help">Public repos only for now. Pasting a full GitHub link works too.</p>
       </form>
 
-      {state.kind === "running" && (
-        <ol className="steps" aria-live="polite">
-          {state.steps.map((s, i) => (
-            <li key={i} className="rise">
-              <span className="step-mark">✓</span> {stepText(s)}
-            </li>
+      {state.kind !== "idle" && (
+        <div className="pipeline rise" aria-live="polite" aria-label="Progress">
+          {jobs(state).map((j, i) => (
+            <div key={j.name} className="row" style={{ gap: 0 }}>
+              {i > 0 && <span className="joint" aria-hidden />}
+              <span className={`job job-${j.status}`}>
+                <Icon name={JOB_ICON[j.status]} />
+                <span>{j.name}</span>
+                {j.detail && <span className="muted mono small">{j.detail}</span>}
+              </span>
+            </div>
           ))}
-          <li className="step-now">
-            <span className="step-mark">›</span> {Math.max(0, Math.round((now - state.started) / 1000))}s
-          </li>
-        </ol>
+          {running && (
+            <span className="muted small" style={{ marginLeft: 12, fontVariantNumeric: "tabular-nums" }}>
+              {Math.max(0, Math.round((now - state.started) / 1000))}s
+            </span>
+          )}
+        </div>
       )}
 
       {state.kind === "failed" && (
-        <div className="panel fail rise" role="alert">
-          <span>{state.message}</span>
+        <div className="alert rise" role="alert">
+          <Icon name="fail" />
+          <span className="grow">{state.message}</span>
           {state.retry && (
-            <button className="btn" type="button" onClick={() => start()}>
-              try again
+            <button className="btn" type="button" onClick={() => start(repo)}>
+              Try again
             </button>
           )}
         </div>
@@ -131,35 +186,34 @@ function Result({ result, seconds }: { result: Analysis; seconds: number }) {
   const { repo } = result;
   return (
     <div className="rise" style={{ marginTop: 28 }}>
-      <div className="sheet-head">
-        <div>
-          <div className="handle">
-            {repo.owner}/{repo.name}
-          </div>
-          <div className="label">{result.shape}</div>
-          <div style={{ marginTop: 10, display: "flex", gap: 6, flexWrap: "wrap" }}>
-            {result.stack.map((s) => (
-              <span key={s} className="tag">
-                {s}
+      <div className="page-head" style={{ marginTop: 0 }}>
+        <div className="row" style={{ gap: 12, alignItems: "flex-start" }}>
+          <Avatar name={repo.name} size={48} square />
+          <div>
+            <h2 className="page-title" style={{ fontSize: 20, lineHeight: "28px" }}>
+              {repo.owner} / {repo.name}
+            </h2>
+            <p className="page-sub" style={{ marginTop: 0 }}>
+              {result.shape}
+            </p>
+            <div className="wrap-row" style={{ marginTop: 6 }}>
+              {result.stack.map((s) => (
+                <span key={s} className="badge">
+                  {s}
+                </span>
+              ))}
+              <span className="badge">
+                <Icon name="commit" /> <span className="mono">{repo.sha.slice(0, 8)}</span>
               </span>
-            ))}
-            <span className="tag">
-              {repo.branch} @ {repo.sha.slice(0, 7)}
-            </span>
-            <span className="tag">{result.cached ? "read before" : `read in ${seconds}s`}</span>
+              <span className="badge badge-info">{result.cached ? "Read before" : `Read in ${seconds}s`}</span>
+            </div>
           </div>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-          <span>
-            <span className="mid">{result.forks.length}</span>
-            <span className="label"> forks</span>
-          </span>
-          <a className="btn btn-accent" href={`${repo.url}/tree/${repo.sha}`} target="_blank" rel="noreferrer">
-            view code ↗
-          </a>
-        </div>
+        <a className="btn" href={`${repo.url}/tree/${repo.sha}`} target="_blank" rel="noreferrer">
+          <Icon name="code" /> View code <Icon name="external" />
+        </a>
       </div>
-      <ForkSheet forks={result.forks} codeBase={`${repo.url}/blob/${repo.sha}`} />
+      <ForkThreads forks={result.forks} codeBase={`${repo.url}/blob/${repo.sha}`} />
     </div>
   );
 }
