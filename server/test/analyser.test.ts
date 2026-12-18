@@ -169,12 +169,12 @@ describe("POST /v1/analyse", () => {
     };
   }
 
-  async function post(d: Deps, repoInput: unknown = "github.com/acme/ledger") {
+  async function post(d: Deps, repoInput: unknown = "github.com/acme/ledger", useEnv: Env = env) {
     const app = createApp(() => d);
     const res = await app.request(
       "/v1/analyse",
       { method: "POST", headers: { "content-type": "application/json", origin: "http://localhost:5430" }, body: JSON.stringify({ repo: repoInput }) },
-      env,
+      useEnv,
     );
     return { res, text: await res.text() };
   }
@@ -187,6 +187,14 @@ describe("POST /v1/analyse", () => {
     expect(text).toContain("event: done");
     expect(text).toContain('"cached":false');
     expect(d.calls).toEqual(["head", "cached", "files", "analyse", "remember"]);
+  });
+
+  it("says up front when the server has no AI key, without touching GitHub", async () => {
+    const d = deps();
+    const { res, text } = await post(d, "github.com/acme/ledger", { ...env, GEMINI_API_KEY: "  " });
+    expect(res.status).toBe(503);
+    expect(text).toContain("no AI key");
+    expect(d.calls).toEqual([]);
   });
 
   it("serves a cached commit without reading files or calling the model", async () => {

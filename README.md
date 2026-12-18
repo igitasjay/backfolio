@@ -58,6 +58,20 @@ pnpm test
 pnpm build      # static export to out/
 ```
 
+Wrangler reads `.dev.vars` only when it starts, so restart `pnpm dev` after
+changing the key.
+
+## Hosting
+
+Free tiers on Cloudflare only:
+
+- **Web:** the static export (`web/out/`) on Cloudflare Pages, at `<name>.pages.dev`.
+- **Analyser:** the Worker on `<name>.workers.dev`. Set `GEMINI_API_KEY` (and
+  optionally `GITHUB_TOKEN`) with `wrangler secret put`, add the Pages origin to
+  `ALLOWED_ORIGINS`, and build the web with `NEXT_PUBLIC_API_URL` pointing at it.
+
+The subdomain waits on the product's real name ("Defend" is a working name).
+
 ## Layout
 
 ```

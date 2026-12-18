@@ -60,6 +60,10 @@ export function createApp(depsFor: (env: Env) => Deps) {
     const body = AnalyseRequest.safeParse(await c.req.json().catch(() => null));
     const ref = body.success ? parseRepoUrl(body.data.repo) : undefined;
     if (!ref) return c.json({ error: "Paste a GitHub repo link, like github.com/owner/repo." }, 400);
+    // Say so up front instead of reading the whole repo and failing at the end.
+    if (!c.env.GEMINI_API_KEY?.trim()) {
+      return c.json({ error: "This server has no AI key yet, so it can't read repos." }, 503);
+    }
     const deps = depsFor(c.env);
 
     return streamSSE(c, async (stream) => {

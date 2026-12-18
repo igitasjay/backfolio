@@ -80,7 +80,8 @@ export async function runAnalysis(repo: string, onEvent: (e: Event) => void, sig
   if (!res) throw new AnalyseError("Couldn't reach the analyser.", true);
   if (!res.ok || !res.body) {
     const body = (await res.json().catch(() => null)) as { error?: string } | null;
-    throw new AnalyseError(body?.error ?? `The analyser answered ${res.status}.`, res.status >= 500);
+    // 503 means the server itself isn't set up; trying again won't change that.
+    throw new AnalyseError(body?.error ?? `The analyser answered ${res.status}.`, res.status >= 500 && res.status !== 503);
   }
 
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
